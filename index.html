@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Caixa de Ideias</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>💡 Caixa de Ideias</header>
+
+<div class="container">
+
+  <div class="box">
+    <div class="input-group">
+      <textarea id="mensagem" placeholder=" " oninput="autoResize(this); atualizarContador()"></textarea>
+      <label>Sua sugestão...</label>
+      <div id="contador">0</div>
+    </div>
+
+    <select id="categoria">
+      <option value="Escola">🏫 Escola</option>
+      <option value="Cidade">🌆 Cidade</option>
+    </select>
+
+    <select id="tipo">
+      <option value="anonimo">Anônimo</option>
+      <option value="identificado">Identificado</option>
+    </select>
+
+    <input id="nome" placeholder="Seu nome" style="display:none">
+
+    <button onclick="enviar()">Enviar</button>
+  </div>
+
+  <div id="top3"></div>
+  <div id="lista"></div>
+
+</div>
+
+<script>
+let sugestoes = JSON.parse(localStorage.getItem("sugestoes")) || [];
+let curtidasUsuario = JSON.parse(localStorage.getItem("curtidasUsuario")) || [];
+
+// AUTO RESIZE
+function autoResize(el){
+  el.style.height = "auto";
+  el.style.height = el.scrollHeight + "px";
+}
+
+// CONTADOR
+function atualizarContador(){
+  contador.innerText = mensagem.value.length;
+}
+
+// RENDER
+function renderizar(){
+  const lista = document.getElementById("lista");
+  const top3 = document.getElementById("top3");
+
+  lista.innerHTML = "";
+  top3.innerHTML = "";
+
+  const ordenado = [...sugestoes].sort((a,b)=> (b.likes||0)-(a.likes||0));
+
+  // TOP 3 (só aprovadas)
+  const aprovadas = ordenado.filter(s => s.status === "aprovado");
+
+  aprovadas.slice(0,3).forEach((s,i)=>{
+    top3.innerHTML += `
+      <div class="top-card">
+        🏆 ${i+1}º lugar - ${s.likes||0} likes
+        <p>${s.mensagem}</p>
+        ${s.resposta ? `<div class="resposta">💬 ${s.resposta}</div>` : ""}
+      </div>
+    `;
+  });
+
+  // TODAS
+  ordenado.forEach(s=>{
+    const jaCurtiu = curtidasUsuario.includes(s.id);
+
+    const status = s.status === "aprovado"
+      ? `<span class="badge aprovado">Aprovado</span>`
+      : `<span class="badge pendente">Pendente</span>`;
+
+    lista.innerHTML += `
+      <div class="card">
+        ${status}
+        <p>${s.mensagem}</p>
+
+        <div class="tag">${s.categoria} • ${s.autor}</div>
+
+        ${s.resposta ? `<div class="resposta">💬 ${s.resposta}</div>` : ""}
+
+        <div class="acoes">
+          <button onclick="curtir(${s.id})" class="${jaCurtiu ? 'curtido' : ''}">
+            ${jaCurtiu ? "❤️" : "🤍"} ${s.likes||0}
+          </button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ENVIAR
+function enviar(){
+  if(!mensagem.value) return alert("Escreva algo!");
+
+  sugestoes.unshift({
+    id: Date.now(),
+    mensagem: mensagem.value,
+    categoria: categoria.value,
+    autor: tipo.value==="anonimo"?"Anônimo":nome.value,
+    status: "pendente",
+    likes: 0
+  });
+
+  localStorage.setItem("sugestoes", JSON.stringify(sugestoes));
+
+  mensagem.value="";
+  atualizarContador();
+  renderizar();
+}
+
+// CURTIR
+function curtir(id){
+  if(curtidasUsuario.includes(id)) return alert("Você já curtiu!");
+
+  const s = sugestoes.find(s=>s.id===id);
+  if(!s) return;
+
+  s.likes++;
+  curtidasUsuario.push(id);
+
+  localStorage.setItem("sugestoes", JSON.stringify(sugestoes));
+  localStorage.setItem("curtidasUsuario", JSON.stringify(curtidasUsuario));
+
+  renderizar();
+}
+
+// NOME
+tipo.addEventListener("change", e=>{
+  nome.style.display = e.target.value==="identificado"?"block":"none";
+});
+
+renderizar();
+</script>
+
+</body>
+</html>

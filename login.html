@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Login Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>🔐 Login Admin</header>
+
+<div class="container">
+
+  <div class="box">
+
+    <input id="user" placeholder="Usuário">
+    <input id="senha" type="password" placeholder="Senha">
+
+    <button onclick="login()">Entrar</button>
+
+  </div>
+
+</div>
+
+<script>
+function login(){
+
+  const usuario = document.getElementById("user").value;
+  const senha = document.getElementById("senha").value;
+
+  if(
+    (usuario === "lorenzo" && senha === "1234") ||
+    (usuario === "bernardo" && senha === "5678")
+  ){
+    localStorage.setItem("adminLogado", "true");
+    window.location.href = "admin.html";
+  } else {
+    alert("Login inválido!");
+  }
+}
+</script>
+
+</body>
+</html>

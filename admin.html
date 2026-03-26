@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Painel Admin</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* --- Layout igual ao index --- */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      background: #1e293b;
+      color: white;
+      font-size: 1.5em;
+    }
+
+    header button {
+      padding: 5px 12px;
+      border: none;
+      border-radius: 10px;
+      background: #ef4444;
+      color: white;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 0 10px;
+    }
+
+    .box {
+      margin-bottom: 20px;
+    }
+
+    #lista {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .card {
+      background: #0f172a;
+      padding: 15px;
+      border-radius: 15px;
+      color: white;
+      word-wrap: break-word;
+    }
+
+    .tag {
+      font-size: 0.9em;
+      color: #94a3b8;
+      margin-top: 5px;
+    }
+
+    .acoes button {
+      margin-right: 5px;
+      margin-top: 10px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .acoes button:nth-child(1){background: #22c55e; color:white;} /* aprovar */
+    .acoes button:nth-child(2){background: #ef4444; color:white;} /* excluir */
+
+    textarea {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #020617;
+      color: white;
+      border: none;
+      resize: none;
+      min-height: 60px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .aprovado {background: #22c55e;}
+    .pendente {background: #f59e0b;}
+
+    .resposta {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(56,189,248,0.1);
+      border-left: 3px solid #38bdf8;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  🧑‍💼 Painel Admin
+  <button onclick="logout()">Sair</button>
+</header>
+
+<div class="container">
+
+  <div class="box">
+    <div id="stats"></div>
+
+    <select id="filtro" onchange="renderizar()">
+      <option value="todos">Todas</option>
+      <option value="Escola">🏫 Escola</option>
+      <option value="Cidade">🌆 Cidade</option>
+    </select>
+  </div>
+
+  <div id="lista"></div>
+
+</div>
+
+<script>
+let sugestoes = JSON.parse(localStorage.getItem("sugestoes")) || [];
+
+// 🔐 PROTEÇÃO
+if(localStorage.getItem("adminLogado") !== "true"){
+  window.location.href = "login.html";
+}
+
+// LOGOUT
+function logout(){
+  localStorage.removeItem("adminLogado");
+  localStorage.removeItem("adminUser");
+  window.location.href = "login.html";
+}
+
+function renderizar(){
+  const lista = document.getElementById("lista");
+  const filtro = document.getElementById("filtro").value;
+  const stats = document.getElementById("stats");
+
+  lista.innerHTML = "";
+
+  let filtradas = filtro==="todos"
+    ? sugestoes
+    : sugestoes.filter(s=>s.categoria===filtro);
+
+  stats.innerHTML = `
+    📊 Total: ${sugestoes.length} |
+    🟢 Aprovadas: ${sugestoes.filter(s=>s.status==="aprovado").length}
+  `;
+
+  filtradas.forEach((s,i)=>{
+    const status = s.status==="aprovado"
+      ? `<span class="badge aprovado">Aprovado</span>`
+      : `<span class="badge pendente">Pendente</span>`;
+
+    lista.innerHTML += `
+      <div class="card">
+        ${status}
+        <p>${s.mensagem}</p>
+        <div class="tag">${s.categoria} • ${s.autor} • 👍 ${s.likes||0}</div>
+        ${s.resposta ? `<div class="resposta">💬 ${s.resposta}</div>` : ""}
+
+        <textarea placeholder="Responder..." onchange="responder(${i}, this.value)">
+${s.resposta||""}</textarea>
+
+        <div class="acoes">
+          <button onclick="aprovar(${i})">✅ Aprovar</button>
+          <button onclick="excluir(${i})">❌ Excluir</button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+function aprovar(i){
+  sugestoes[i].status="aprovado";
+  salvar();
+}
+
+function excluir(i){
+  sugestoes.splice(i,1);
+  salvar();
+}
+
+function responder(i,texto){
+  sugestoes[i].resposta = texto;
+  salvar();
+}
+
+function salvar(){
+  localStorage.setItem("sugestoes", JSON.stringify(sugestoes));
+  renderizar();
+}
+
+renderizar();
+</script>
+
+</body>
+</html>
